@@ -1,4 +1,5 @@
-name: Pruebas automatizadas - Inventario
+
+name: Pruebas automatizadas y despliegue - Inventario
 
 on:
   push:
@@ -10,6 +11,8 @@ permissions:
   contents: read
 
 jobs:
+
+  # PRIMER TRABAJO: PRUEBAS AUTOMATIZADAS
   pruebas:
     runs-on: ubuntu-latest
 
@@ -66,3 +69,43 @@ jobs:
 
       - name: Ejecutar prueba de integración
         run: php tests/test_integracion_productos.php
+
+  # SEGUNDO TRABAJO: DESPLIEGUE AUTOMÁTICO
+  despliegue:
+    name: Publicar en InfinityFree
+
+    # Solo se ejecuta si el trabajo pruebas termina bien.
+    needs: pruebas
+
+    # Publicar únicamente cuando se hace push a main.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+
+    concurrency:
+      group: despliegue-infinityfree
+      cancel-in-progress: false
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      # Preparar únicamente los archivos necesarios para la web.
+      - name: Preparar archivos para publicar
+        run: |
+          mkdir -p publicar
+          cp index.php guardar.php actualizar.php editar.php eliminar.php publicar/
+          cp -R css src publicar/
+
+      # Subir mediante FTP al alojamiento de InfinityFree.
+      - name: Subir archivos a InfinityFree
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: ./publicar/
+          server-dir: /htdocs/
+          dangerous-clean-slate: false
