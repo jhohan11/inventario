@@ -46,7 +46,7 @@ unset($_SESSION['error'], $_SESSION['old']);
         <div class="contenido-encabezado">
             <p class="etiqueta">GPDS</p>
             <h1>INVENTARIO </h1>
-            <p>Registro y control de productos actualizado mediante CI/CD</p>
+            <p>Registro y control de productos actualizado mediante</p>
         </div>
     </header>
 
