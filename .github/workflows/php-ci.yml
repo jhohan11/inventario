@@ -52,7 +52,7 @@ jobs:
           php-version: '8.2'
           extensions: pdo_mysql
 
-      # Revisar errores de sintaxis
+      # Revisar la sintaxis de los archivos PHP
       - name: Verificar sintaxis
         run: |
           php -l src/validaciones.php
@@ -62,7 +62,7 @@ jobs:
           php -l index.php
           php -l guardar.php
 
-      # Crear la estructura de la base de pruebas
+      # Crear la estructura de la base de datos de pruebas
       - name: Crear tabla de pruebas
         env:
           MYSQL_PWD: ${{ env.DB_PASSWORD }}
@@ -76,7 +76,7 @@ jobs:
       - name: Ejecutar pruebas unitarias
         run: php tests/test_validaciones.php
 
-      # Ejecutar pruebas de integración
+      # Ejecutar prueba de integración
       - name: Ejecutar prueba de integración
         run: php tests/test_integracion_productos.php
 
@@ -86,10 +86,10 @@ jobs:
   despliegue:
     name: Publicar en InfinityFree
 
-    # Depende de que las pruebas sean exitosas
+    # Ejecutar solamente si las pruebas aprobaron
     needs: pruebas
 
-    # Solo desplegar al realizar push a main
+    # Desplegar únicamente después de un push a main
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     runs-on: ubuntu-latest
@@ -103,14 +103,14 @@ jobs:
       - name: Descargar código
         uses: actions/checkout@v4
 
-      # Preparar únicamente los archivos de la aplicación
+      # Preparar los archivos públicos de Inventario
       - name: Preparar archivos para publicar
         run: |
           mkdir -p publicar
           cp index.php guardar.php actualizar.php editar.php eliminar.php publicar/
           cp -R css src publicar/
 
-      # Publicar mediante FTP en InfinityFree
+      # Publicar archivos mediante FTP
       - name: Subir archivos a InfinityFree
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
