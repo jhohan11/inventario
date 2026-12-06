@@ -12,7 +12,9 @@ permissions:
 
 jobs:
 
-  # PRIMER TRABAJO: PRUEBAS AUTOMATIZADAS
+  # =====================================
+  # TRABAJO 1: PRUEBAS AUTOMATIZADAS
+  # =====================================
   pruebas:
     runs-on: ubuntu-latest
 
@@ -39,22 +41,28 @@ jobs:
       DB_PASSWORD: clave_pruebas
 
     steps:
+      # Descargar el repositorio
       - name: Descargar código
         uses: actions/checkout@v4
 
+      # Configurar PHP y sus extensiones
       - name: Configurar PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
           extensions: pdo_mysql
 
+      # Revisar la sintaxis de los archivos PHP
       - name: Verificar sintaxis
         run: |
           php -l src/validaciones.php
           php -l tests/test_validaciones.php
           php -l tests/conexion_pruebas.php
           php -l tests/test_integracion_productos.php
+          php -l index.php
+          php -l guardar.php
 
+      # Crear la estructura de la base de datos de pruebas
       - name: Crear tabla de pruebas
         env:
           MYSQL_PWD: ${{ env.DB_PASSWORD }}
@@ -64,20 +72,24 @@ jobs:
             --user="$DB_USER" \
             "$DB_NAME" < tests/estructura_pruebas.sql
 
+      # Ejecutar pruebas unitarias
       - name: Ejecutar pruebas unitarias
         run: php tests/test_validaciones.php
 
+      # Ejecutar prueba de integración
       - name: Ejecutar prueba de integración
         run: php tests/test_integracion_productos.php
 
-  # SEGUNDO TRABAJO: DESPLIEGUE AUTOMÁTICO
+  # =====================================
+  # TRABAJO 2: DESPLIEGUE AUTOMÁTICO
+  # =====================================
   despliegue:
     name: Publicar en InfinityFree
 
-    # Solo se ejecuta si el trabajo pruebas termina bien.
+    # Ejecutar solamente si las pruebas aprobaron
     needs: pruebas
 
-    # Publicar únicamente cuando se hace push a main.
+    # Desplegar únicamente después de un push a main
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     runs-on: ubuntu-latest
@@ -87,17 +99,18 @@ jobs:
       cancel-in-progress: false
 
     steps:
+      # Descargar el código aprobado
       - name: Descargar código
         uses: actions/checkout@v4
 
-      # Preparar únicamente los archivos necesarios para la web.
+      # Preparar los archivos públicos de Inventario
       - name: Preparar archivos para publicar
         run: |
           mkdir -p publicar
           cp index.php guardar.php actualizar.php editar.php eliminar.php publicar/
           cp -R css src publicar/
 
-      # Subir mediante FTP al alojamiento de InfinityFree.
+      # Publicar archivos mediante FTP
       - name: Subir archivos a InfinityFree
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
