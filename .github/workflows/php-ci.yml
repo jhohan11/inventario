@@ -1,4 +1,5 @@
-name: Pruebas automatizadas - Inventario
+
+name: Pruebas automatizadas y despliegue - Inventario
 
 on:
   push:
@@ -10,6 +11,10 @@ permissions:
   contents: read
 
 jobs:
+
+  # =====================================
+  # TRABAJO 1: PRUEBAS AUTOMATIZADAS
+  # =====================================
   pruebas:
     runs-on: ubuntu-latest
 
@@ -36,22 +41,28 @@ jobs:
       DB_PASSWORD: clave_pruebas
 
     steps:
+      # Descargar el repositorio
       - name: Descargar código
         uses: actions/checkout@v4
 
+      # Configurar PHP y sus extensiones
       - name: Configurar PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
           extensions: pdo_mysql
 
+      # Revisar errores de sintaxis
       - name: Verificar sintaxis
         run: |
           php -l src/validaciones.php
           php -l tests/test_validaciones.php
           php -l tests/conexion_pruebas.php
           php -l tests/test_integracion_productos.php
+          php -l index.php
+          php -l guardar.php
 
+      # Crear la estructura de la base de pruebas
       - name: Crear tabla de pruebas
         env:
           MYSQL_PWD: ${{ env.DB_PASSWORD }}
@@ -61,8 +72,53 @@ jobs:
             --user="$DB_USER" \
             "$DB_NAME" < tests/estructura_pruebas.sql
 
+      # Ejecutar pruebas unitarias
       - name: Ejecutar pruebas unitarias
         run: php tests/test_validaciones.php
 
+      # Ejecutar pruebas de integración
       - name: Ejecutar prueba de integración
         run: php tests/test_integracion_productos.php
+
+  # =====================================
+  # TRABAJO 2: DESPLIEGUE AUTOMÁTICO
+  # =====================================
+  despliegue:
+    name: Publicar en InfinityFree
+
+    # Depende de que las pruebas sean exitosas
+    needs: pruebas
+
+    # Solo desplegar al realizar push a main
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+
+    concurrency:
+      group: despliegue-infinityfree
+      cancel-in-progress: false
+
+    steps:
+      # Descargar el código aprobado
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      # Preparar únicamente los archivos de la aplicación
+      - name: Preparar archivos para publicar
+        run: |
+          mkdir -p publicar
+          cp index.php guardar.php actualizar.php editar.php eliminar.php publicar/
+          cp -R css src publicar/
+
+      # Publicar mediante FTP en InfinityFree
+      - name: Subir archivos a InfinityFree
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: ./publicar/
+          server-dir: /htdocs/
+          dangerous-clean-slate: false
